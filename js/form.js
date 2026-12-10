@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const maxFeatures = 20;
   const nomorWhatsApp = "6281270225788";
+  const batasWaktuMs = 12000;
 
   function showMessage(text, type = "info") {
     message.textContent = text;
@@ -59,11 +60,52 @@ document.addEventListener("DOMContentLoaded", () => {
 
   addFeatureBtn.addEventListener("click", addFeature);
 
-  function buatPesanWhatsApp(p_data, p_features) {
+  // Supabase dimuat saat dibutuhkan. Jika gagal dimuat,
+  // formulir tetap bisa dikirim lewat WhatsApp.
+  async function ambilSupabase() {
+    try {
+      const modul = await import("./supabase.js");
+      return modul.supabase;
+    } catch (error) {
+      console.error("Supabase gagal dimuat:", error);
+      return null;
+    }
+  }
+
+  async function simpanKeDatabase(p_data, p_features) {
+    const supabase = await ambilSupabase();
+    if (!supabase) throw new Error("Supabase tidak tersedia.");
+
+    const panggilan = supabase.rpc("kirim_permintaan_kss", {
+      p_data,
+      p_features
+    });
+
+    const batasWaktu = new Promise((_, tolak) => {
+      setTimeout(() => tolak(new Error("Waktu tunggu habis.")), batasWaktuMs);
+    });
+
+    const { data, error } = await Promise.race([panggilan, batasWaktu]);
+
+    if (error) throw error;
+
+    if (!data || data.success !== true) {
+      throw new Error("Permintaan belum berhasil disimpan.");
+    }
+
+    return data.nomor_permintaan;
+  }
+
+  function buatPesanWhatsApp(p_data, p_features, nomorPermintaan) {
     const isi = (nilai) => nilai || "-";
 
-    const baris = [
-      "*PERMINTAAN APLIKASI - KSS*",
+    const baris = ["*PERMINTAAN APLIKASI - KSS*"];
+
+    if (nomorPermintaan) {
+      baris.push("Nomor permintaan: " + nomorPermintaan);
+    }
+
+    baris.push(
       "",
       "*1. Data Konsumen*",
       "Nama: " + isi(p_data.nama_konsumen),
@@ -79,7 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
       "Perkiraan anggaran: " + isi(p_data.perkiraan_anggaran),
       "",
       "*3. Fitur yang Dibutuhkan*"
-    ];
+    );
 
     if (p_features.length === 0) {
       baris.push("-");
@@ -104,7 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return baris.join("\n");
   }
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     if (!form.reportValidity()) return;
@@ -145,18 +187,49 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const teks = buatPesanWhatsApp(p_data, p_features);
+    const submitBtn = form.querySelector('[type="submit"]');
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Mengirim...";
+    }
+
+    showMessage("Sedang mengirim permintaan...", "info");
+
+    let nomorPermintaan = null;
+    let tersimpan = false;
+
+    try {
+      nomorPermintaan = await simpanKeDatabase(p_data, p_features);
+      tersimpan = true;
+    } catch (error) {
+      console.error("Kesalahan penyimpanan KSS:", error);
+    }
+
+    const teks = buatPesanWhatsApp(p_data, p_features, nomorPermintaan);
     const url =
       "https://wa.me/" + nomorWhatsApp + "?text=" + encodeURIComponent(teks);
 
-    showMessage(
-      "Membuka WhatsApp. Tekan tombol kirim di WhatsApp untuk menyelesaikan permintaan.",
-      "success"
-    );
-
-    const jendela = window.open(url, "_blank");
-    if (!jendela) {
-      window.location.href = url;
+    if (tersimpan) {
+      showMessage(
+        "Permintaan tersimpan. Nomor permintaan: " + nomorPermintaan +
+          ". Membuka WhatsApp, tekan kirim untuk menyelesaikan.",
+        "success"
+      );
+      form.reset();
+      featureContainer.replaceChildren();
+    } else {
+      showMessage(
+        "Permintaan belum tersimpan di sistem, tetapi tetap bisa dikirim lewat WhatsApp. Membuka WhatsApp...",
+        "info"
+      );
     }
+
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Kirim Permintaan";
+    }
+
+    window.location.href = url;
   });
 });
