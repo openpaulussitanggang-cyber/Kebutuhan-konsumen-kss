@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123b68">
+  <title>Kebutuhan Konsumen - KSS</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>KSS</h1>
+    <p>Karya Sistem Studio</p>
+    <p>Formulir Kebutuhan Konsumen</p>
+  </header>
+  <main class="container">
+    <section class="card">
+      <h2>Sampaikan Kebutuhan Anda</h2>
+      <p>Ceritakan aplikasi atau produk digital yang Anda butuhkan.</p>
+      <form id="requestForm">
+        <h3>1. Data Konsumen</h3>
+        <label for="nama_konsumen">Nama lengkap *</label>
+        <input id="nama_konsumen" name="nama_konsumen" required maxlength="150">
+        <label for="instansi">Nama sekolah / usaha / instansi</label>
+        <input id="instansi" name="instansi">
+        <label for="kontak">Nomor WhatsApp / kontak *</label>
+        <input id="kontak" name="kontak" required maxlength="50">
+                <h3>2. Kebutuhan Produk</h3>
+        <label for="jenis_produk">Jenis produk yang dibutuhkan *</label>
+        <select id="jenis_produk" name="jenis_produk" required>
+          <option value="">Pilih jenis produk</option>
+          <option value="Aplikasi Android">Aplikasi Android</option>
+          <option value="PWA">Website / PWA</option>
+          <option value="Website">Website</option>
+          <option value="Aplikasi Pendidikan">Aplikasi Pendidikan</option>
+          <option value="Aplikasi Usaha">Aplikasi Usaha</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+
+        <label for="tujuan_produk">Tujuan produk / masalah yang ingin diselesaikan *</label>
+        <textarea id="tujuan_produk" name="tujuan_produk" required rows="4"></textarea>
+
+        <label for="sistem_penggunaan">Cara penggunaan</label>
+        <select id="sistem_penggunaan" name="sistem_penggunaan">
+          <option value="Online">Online</option>
+          <option value="Offline">Offline</option>
+          <option value="Online dan Offline">Online dan Offline</option>
+        </select>
+
+        <label for="pengguna_target">Siapa yang akan menggunakan?</label>
+        <input id="pengguna_target" name="pengguna_target" placeholder="Contoh: Guru, siswa, admin">
+
+        <label for="preferensi_desain">Preferensi tampilan</label>
+        <textarea id="preferensi_desain" name="preferensi_desain" rows="3"></textarea>
+
+        <label for="perkiraan_anggaran">Perkiraan anggaran</label>
+        <select id="perkiraan_anggaran" name="perkiraan_anggaran">
+          <option value="">Belum ditentukan</option>
+          <option value="Di bawah Rp500.000">Di bawah Rp500.000</option>
+          <option value="Rp500.000 - Rp1.000.000">Rp500.000 - Rp1.000.000</option>
+          <option value="Rp1.000.000 - Rp3.000.000">Rp1.000.000 - Rp3.000.000</option>
+          <option value="Di atas Rp3.000.000">Di atas Rp3.000.000</option>
+          <option value="Menyesuaikan kebutuhan">Menyesuaikan kebutuhan</option>
+        </select>
+
+        <h3>3. Fitur yang Dibutuhkan</h3>
+        <p>Tambahkan fitur yang Anda inginkan. Maksimal 20 fitur.</p>
+        <div id="featuresContainer"></div>
+        <button type="button" id="addFeatureBtn">+ Tambah Fitur</button>
+                <h3>4. Informasi Tambahan</h3>
+
+        <label for="catatan_tambahan">Catatan tambahan</label>
+        <textarea id="catatan_tambahan" name="catatan_tambahan" rows="4"></textarea>
+
+        <label for="url_lampiran">Link referensi / lampiran (opsional)</label>
+        <input id="url_lampiran" name="url_lampiran" type="url" placeholder="https://...">
+
+        <p>* Wajib diisi</p>
+
+        <button type="submit" class="primary-button">Kirim Permintaan</button>
+        <div id="formMessage" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <p>© Karya Sistem Studio (KSS)</p>
+    <p>Penyedia Solusi Pendidikan dan Produk Digital</p>
+  </footer>
+
+  <script type="module" src="./js/form.js"></script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js")
+          .catch(error => console.error("Service Worker:", error));
+      });
+    }
+  </script>
+</body>
+</html>
