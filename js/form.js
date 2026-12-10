@@ -1,6 +1,3 @@
-
-import { supabase } from "./supabase.js";
-
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("requestForm");
   const featureContainer = document.getElementById("featuresContainer");
@@ -13,6 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const maxFeatures = 20;
+  const nomorWhatsApp = "6281270225788";
 
   function showMessage(text, type = "info") {
     message.textContent = text;
@@ -61,7 +59,52 @@ document.addEventListener("DOMContentLoaded", () => {
 
   addFeatureBtn.addEventListener("click", addFeature);
 
-  form.addEventListener("submit", async (event) => {
+  function buatPesanWhatsApp(p_data, p_features) {
+    const isi = (nilai) => nilai || "-";
+
+    const baris = [
+      "*PERMINTAAN APLIKASI - KSS*",
+      "",
+      "*1. Data Konsumen*",
+      "Nama: " + isi(p_data.nama_konsumen),
+      "Sekolah/Usaha/Instansi: " + isi(p_data.instansi),
+      "WhatsApp/Kontak: " + isi(p_data.kontak),
+      "",
+      "*2. Kebutuhan Produk*",
+      "Jenis produk: " + isi(p_data.jenis_produk),
+      "Tujuan: " + isi(p_data.tujuan_produk),
+      "Cara penggunaan: " + isi(p_data.sistem_penggunaan),
+      "Pengguna: " + isi(p_data.pengguna_target),
+      "Preferensi tampilan: " + isi(p_data.preferensi_desain),
+      "Perkiraan anggaran: " + isi(p_data.perkiraan_anggaran),
+      "",
+      "*3. Fitur yang Dibutuhkan*"
+    ];
+
+    if (p_features.length === 0) {
+      baris.push("-");
+    } else {
+      p_features.forEach((fitur, index) => {
+        baris.push(
+          (index + 1) + ". " + fitur.nama_fitur + " (" + fitur.prioritas + ")"
+        );
+        if (fitur.deskripsi_fitur) {
+          baris.push("   " + fitur.deskripsi_fitur);
+        }
+      });
+    }
+
+    baris.push(
+      "",
+      "*4. Informasi Tambahan*",
+      "Catatan: " + isi(p_data.catatan_tambahan),
+      "Link referensi: " + isi(p_data.url_lampiran)
+    );
+
+    return baris.join("\n");
+  }
+
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
 
     if (!form.reportValidity()) return;
@@ -102,51 +145,18 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const submitBtn = form.querySelector('[type="submit"]');
+    const teks = buatPesanWhatsApp(p_data, p_features);
+    const url =
+      "https://wa.me/" + nomorWhatsApp + "?text=" + encodeURIComponent(teks);
 
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Mengirim...";
-    }
+    showMessage(
+      "Membuka WhatsApp. Tekan tombol kirim di WhatsApp untuk menyelesaikan permintaan.",
+      "success"
+    );
 
-    showMessage("Sedang mengirim permintaan...", "info");
-
-    try {
-      const { data, error } = await supabase.rpc(
-        "kirim_permintaan_kss",
-        {
-          p_data,
-          p_features
-        }
-      );
-
-      if (error) throw error;
-
-      if (!data || data.success !== true) {
-        throw new Error("Permintaan belum berhasil disimpan.");
-      }
-
-      showMessage(
-        "Permintaan berhasil dikirim. Nomor permintaan: " +
-          data.nomor_permintaan,
-        "success"
-      );
-
-      form.reset();
-      featureContainer.replaceChildren();
-
-    } catch (error) {
-      console.error("Kesalahan pengiriman KSS:", error);
-      showMessage(
-        error.message || "Terjadi kesalahan. Silakan coba lagi.",
-        "error"
-      );
-    } finally {
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Kirim Permintaan";
-      }
+    const jendela = window.open(url, "_blank");
+    if (!jendela) {
+      window.location.href = url;
     }
   });
 });
-      
